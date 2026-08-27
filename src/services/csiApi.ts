@@ -1,10 +1,4 @@
-import type { CSILatestResponse, CSIHistoryResponse, CSIErrorResponse } from '../types/CSI';
-
-// const BASE = import.meta.env.VITE_API_BASE_URL as string;
-
-// Reuses the same fetch pattern as nodeApi.ts.
-// Structured backend errors (e.g. NODE_NOT_FOUND) are surfaced as CSIApiError
-// so callers can distinguish them from network failures.
+import type { CSILatestResponse, CSINodeLatestResponse, CSIHistoryResponse, CSIErrorResponse } from '../types/CSI';
 
 export class CSIApiError extends Error {
   constructor(
@@ -17,11 +11,13 @@ export class CSIApiError extends Error {
   }
 }
 
+// ─── Real API (uncomment when server is ready) ────────────────────────────────
+
+// const BASE = import.meta.env.VITE_API_BASE_URL as string;
+
 // async function apiFetch<T>(path: string): Promise<T> {
 //   const res = await fetch(`${BASE}${path}`);
-//
 //   if (!res.ok) {
-//     // Try to parse a structured backend error first
 //     try {
 //       const body = (await res.json()) as CSIErrorResponse;
 //       if (body.error) {
@@ -36,14 +32,20 @@ export class CSIApiError extends Error {
 //     }
 //     throw new Error(`HTTP ${res.status}`);
 //   }
-//
 //   return res.json() as Promise<T>;
 // }
 
+// /** Latest CSI frame from every receiver */
 // export function getLatestCSI(includeCSI = false): Promise<CSILatestResponse> {
 //   return apiFetch<CSILatestResponse>(`/api/csi/latest?include_csi=${includeCSI}`);
 // }
 
+// /** Latest CSI frame from one receiver (returns a plain string) */
+// export function getNodeLatestCSI(nodeId: number): Promise<CSINodeLatestResponse> {
+//   return apiFetch<CSINodeLatestResponse>(`/api/csi/${nodeId}/latest`);
+// }
+
+// /** Recent CSI frames from one receiver */
 // export function getCSIHistory(
 //   nodeId: number,
 //   limit = 100,
@@ -54,9 +56,9 @@ export class CSIApiError extends Error {
 //   );
 // }
 
-// ─── Dummy data ───────────────────────────────────────────────────────────────
+// ─── Dummy data (UI demo — keep until server is ready) ────────────────────────
 
-// Suppress unused import warning for CSIErrorResponse (used only by real API)
+// Suppress unused import warning (CSIErrorResponse used only by real API above)
 type _Unused = CSIErrorResponse;
 
 const DUMMY_LATEST: CSILatestResponse = {
@@ -74,7 +76,7 @@ const DUMMY_LATEST: CSILatestResponse = {
       amplitude: null,
       lltf: null,
       htltf: null,
-      normalized: null,
+      normalized: false,
     },
     '3': {
       node_id: 3,
@@ -88,18 +90,19 @@ const DUMMY_LATEST: CSILatestResponse = {
       amplitude: null,
       lltf: null,
       htltf: null,
-      normalized: null,
+      normalized: false,
     },
   },
 };
 
-function makeDummyHistory(nodeId: number, count: number): CSIHistoryResponse {
+function makeDummyHistory(nodeId: number, limit: number): CSIHistoryResponse {
   const baseRssi = nodeId === 2 ? -50 : -56;
-  const records = Array.from({ length: count }, (_, i) => ({
+  const baseSeq  = nodeId === 2 ? 76861 : 265727;
+  const samples = Array.from({ length: limit }, (_, i) => ({
     node_id: nodeId,
-    sequence: (nodeId === 2 ? 76861 : 265727) - (count - i),
+    sequence: baseSeq - (limit - i),
     timestamp_us: null,
-    recv_time: new Date(Date.now() - (count - i) * 10000).toISOString(),
+    recv_time: new Date(Date.now() - (limit - i) * 10000).toISOString(),
     rssi: baseRssi + Math.round((Math.random() - 0.5) * 6),
     channel: 9,
     csi_length: 384,
@@ -107,13 +110,24 @@ function makeDummyHistory(nodeId: number, count: number): CSIHistoryResponse {
     amplitude: null,
     lltf: null,
     htltf: null,
-    normalized: null,
+    normalized: false,
   }));
-  return { node_id: nodeId, count: records.length, records };
+  return {
+    timestamp: new Date().toISOString(),
+    node_id: nodeId,
+    count: samples.length,
+    limit,
+    include_csi: false,
+    samples,
+  };
 }
 
 export function getLatestCSI(_includeCSI = false): Promise<CSILatestResponse> {
   return Promise.resolve(DUMMY_LATEST);
+}
+
+export function getNodeLatestCSI(_nodeId: number): Promise<CSINodeLatestResponse> {
+  return Promise.resolve(new Date().toISOString());
 }
 
 export function getCSIHistory(

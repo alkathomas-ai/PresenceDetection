@@ -1,3 +1,4 @@
+import RoomPresenceCard from '../components/RoomPresenceCard';
 import PresenceCard from '../components/PresenceCard';
 import KpiCards from '../components/KpiCards';
 import SignalChart from '../components/SignalChart';
@@ -12,7 +13,8 @@ export default function Dashboard() {
   return (
     <div className="page">
       <ConnectionStatus />
-      <PresenceCard />
+      <RoomPresenceCard />
+      {/* <PresenceCard /> */}
       <KpiCards />
 
       <div className="grid grid--2col">

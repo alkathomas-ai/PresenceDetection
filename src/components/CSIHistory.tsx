@@ -42,7 +42,7 @@ export default function CSIHistory({ receiverIds }: CSIHistoryProps) {
 
     getCSIHistory(selectedNode, limit)
       .then(res => {
-        setRecords(res.records);
+        setRecords(res.samples ?? []);
         setLoading(false);
       })
       .catch(err => {

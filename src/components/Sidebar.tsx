@@ -59,9 +59,7 @@ export default function Sidebar() {
         ))}
       </nav>
 
-      <div className="sidebar__divider" />
-
-      <nav className="sidebar__nav sidebar__nav--bottom">
+      <nav className="sidebar__nav">
         <NavLink
           to="/settings"
           className={({ isActive }) =>
@@ -74,12 +72,14 @@ export default function Sidebar() {
         </NavLink>
       </nav>
 
+      <div className="sidebar__divider" />
+
+
       <div className="sidebar__status">
         <div className={`status-dot status-dot--${connection === 'connected' ? 'green' : connection === 'reconnecting' ? 'yellow' : 'red'}`} />
         {!collapsed && (
           <div className="sidebar__status-text">
             <span className="sidebar__status-label">System Online</span>
-            <span className="sidebar__status-sub">{device?.name ?? 'No device'}</span>
           </div>
         )}
       </div>

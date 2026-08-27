@@ -1,8 +1,10 @@
+import CalibrationPanel from '../components/CalibrationPanel';
+
 export default function Settings() {
   return (
     <div className="page">
       <div className="settings-grid">
-        <section className="card">
+        {/* <section className="card">
           <div className="card__header"><span className="card__title">Detection</span></div>
           <div className="settings-group">
             <label className="settings-label">
@@ -14,9 +16,9 @@ export default function Settings() {
               <input type="number" defaultValue={5} min={1} max={60} className="settings-input" />
             </label>
           </div>
-        </section>
+        </section> */}
 
-        <section className="card">
+        {/* <section className="card">
           <div className="card__header"><span className="card__title">AI</span></div>
           <div className="settings-group">
             <label className="settings-label">
@@ -38,19 +40,19 @@ export default function Settings() {
               <input type="number" defaultValue={500} min={100} className="settings-input" />
             </label>
           </div>
-        </section>
+        </section> */}
 
-        <section className="card">
+        {/* <section className="card">
           <div className="card__header"><span className="card__title">Device</span></div>
           <div className="settings-group">
             <label className="settings-label">
               WebSocket URL
-              <input type="text" defaultValue="ws://localhost:8765" className="settings-input" />
+              <input type="text" defaultValue="ws://192.168.0.102:8000" className="settings-input" />
             </label>
           </div>
-        </section>
+        </section> */}
 
-        <section className="card">
+        {/* <section className="card">
           <div className="card__header"><span className="card__title">Dashboard</span></div>
           <div className="settings-group">
             <label className="settings-label">
@@ -58,8 +60,10 @@ export default function Settings() {
               <input type="number" defaultValue={30} min={5} max={300} className="settings-input" />
             </label>
           </div>
-        </section>
+        </section> */}
       </div>
+
+      <CalibrationPanel />
     </div>
   );
 }

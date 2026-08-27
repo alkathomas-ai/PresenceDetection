@@ -10,6 +10,8 @@ export default function LiveMonitor() {
 
   return (
     <div className="page">
+      <RoomMotion3D />
+      
       <ConnectionStatus />
 
       <div className="grid grid--3col">
@@ -48,7 +50,7 @@ export default function LiveMonitor() {
         <AIActivityTimeline />
       </div>
 
-      <RoomMotion3D />
+      
     </div>
   );
 }
