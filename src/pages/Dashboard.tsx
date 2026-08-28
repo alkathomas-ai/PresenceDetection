@@ -17,14 +17,16 @@ export default function Dashboard() {
       {/* <PresenceCard /> */}
       <KpiCards />
 
-      <div className="grid grid--2col">
+      {/* <div className="grid grid--2col"> */}
+      <div className="grid">
         <SignalChart />
-        <AICard />
+        {/* <AICard /> */}
       </div>
 
-      <div className="grid grid--2col">
+      {/* <div className="grid grid--2col"> */}
+      <div className="grid">
         <MovementMeter />
-        <DetectionComparison />
+        {/* <DetectionComparison /> */}
       </div>
 
       <div className="grid grid--2col">

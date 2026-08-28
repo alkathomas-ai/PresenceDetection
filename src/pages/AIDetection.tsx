@@ -10,7 +10,7 @@ export default function AIDetection() {
   return (
     <div className="page">
       <div className="grid grid--2col">
-        <AICard />
+        {/* <AICard /> */}
 
         <div className="card">
           <div className="card__header">
@@ -41,7 +41,6 @@ export default function AIDetection() {
         </div>
       </div>
 
-      <DetectionComparison />
 
       <div className="card">
         <div className="card__header"><span className="card__title">Model Performance</span></div>
@@ -66,7 +65,7 @@ export default function AIDetection() {
         )}
       </div>
 
-      <AIActivityTimeline />
+      {/* <AIActivityTimeline /> */}
     </div>
   );
 }

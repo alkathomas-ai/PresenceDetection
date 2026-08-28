@@ -191,12 +191,12 @@ export default function NodeMonitoring() {
             </div>
           )}
 
-          {thresholds && counters && (
+          {/* {thresholds && counters && (
             <div className="grid grid--2col">
               <CountersCard counters={counters} />
               <ThresholdsCard thresholds={thresholds} />
             </div>
-          )}
+          )} */}
         </>
       )}
 

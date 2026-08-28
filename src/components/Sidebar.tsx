@@ -10,7 +10,7 @@ const NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Overview' },
   { to: '/live', icon: Activity, label: 'Live Monitor' },
   { to: '/signal', icon: BarChart2, label: 'Signal Analysis' },
-  { to: '/ai', icon: Brain, label: 'AI Detection' },
+  // { to: '/ai', icon: Brain, label: 'AI Detection' },
   { to: '/history', icon: History, label: 'History' },
   { to: '/devices', icon: Cpu, label: 'Devices' },
 ];

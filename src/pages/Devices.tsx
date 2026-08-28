@@ -8,12 +8,12 @@ export default function Devices() {
 
   return (
     <div className="page">
-      <div className="grid grid--2col">
+      {/* <div className="grid grid--2col">
         <DeviceHealth />
         <BackendHealthCard />
-      </div>
+      </div> */}
 
-      {device && (
+      {/* {device && (
         <div className="grid grid--2col">
           <div className="card">
             <div className="card__header"><span className="card__title">ESP32 Network</span></div>
@@ -26,7 +26,7 @@ export default function Devices() {
             </div>
           </div>
         </div>
-      )}
+      )} */}
 
       <NodeMonitoring />
     </div>

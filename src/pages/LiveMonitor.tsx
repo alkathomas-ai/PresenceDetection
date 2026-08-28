@@ -47,7 +47,7 @@ export default function LiveMonitor() {
 
       <div className="grid grid--2col">
         <MovementMeter />
-        <AIActivityTimeline />
+        {/* <AIActivityTimeline /> */}
       </div>
 
       
