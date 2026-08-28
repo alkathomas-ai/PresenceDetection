@@ -1,5 +1,6 @@
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
+import { RoomPresenceProvider } from './context/RoomPresenceContext';
 import Sidebar from './components/Sidebar';
 import Topbar from './components/Topbar';
 import Dashboard from './pages/Dashboard';
@@ -12,6 +13,7 @@ import Settings from './pages/Settings';
 
 export default function App() {
   return (
+    <RoomPresenceProvider>
     <AppProvider>
       <HashRouter>
         <div className="app-shell">
@@ -33,5 +35,6 @@ export default function App() {
         </div>
       </HashRouter>
     </AppProvider>
+    </RoomPresenceProvider>
   );
 }

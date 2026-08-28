@@ -1,5 +1,4 @@
 import { Activity, TrendingUp, Signal, Radio, Users, Zap } from 'lucide-react';
-import { usePresenceHistory } from '../hooks/usePresenceHistory';
 import { useRoomPresence } from '../hooks/useRoomPresence';
 
 function KpiCard({ icon: Icon, label, value, sub, color }: {
@@ -18,20 +17,26 @@ function KpiCard({ icon: Icon, label, value, sub, color }: {
 }
 
 export default function KpiCards() {
-  const { data: room }    = useRoomPresence();
-  const { entries: e2 }   = usePresenceHistory({ node_id: 2, limit: 10, source: 'memory' });
-  const { entries: e3 }   = usePresenceHistory({ node_id: 3, limit: 10, source: 'memory' });
+  const { data: room } = useRoomPresence();
 
-  const latest2 = e2[e2.length - 1];
-  const latest3 = e3[e3.length - 1];
+  const n2 = room?.node2;
+  const n3 = room?.node3;
 
   const roomState  = room?.state ?? '—';
   const stateColor = roomState === 'EMPTY' ? 'var(--green)'
     : roomState === 'MOVING' ? 'var(--red)' : 'var(--yellow)';
 
-  const avgRssi = (latest2 && latest3)
-    ? ((latest2.rssi + latest3.rssi) / 2).toFixed(1)
-    : (latest2?.rssi ?? latest3?.rssi)?.toFixed(1) ?? '—';
+  const presenceScore = (n2 || n3)
+    ? Math.max(n2?.presence_score ?? 0, n3?.presence_score ?? 0).toFixed(2)
+    : '—';
+
+  const motionScore = (n2 || n3)
+    ? Math.max(n2?.motion_score ?? 0, n3?.motion_score ?? 0).toFixed(3)
+    : '—';
+
+  const avgRssi = (n2 && n3)
+    ? (((n2.rssi ?? 0) + (n3.rssi ?? 0)) / 2).toFixed(1)
+    : ((n2?.rssi ?? n3?.rssi) != null ? (n2?.rssi ?? n3?.rssi)!.toFixed(1) : '—');
 
   const rssiNum = parseFloat(avgRssi);
   const signalQuality = isNaN(rssiNum) ? '—'
@@ -39,17 +44,9 @@ export default function KpiCards() {
   const signalColor = signalQuality === 'Excellent' ? 'var(--green)'
     : signalQuality === 'Good' ? 'var(--yellow)' : 'var(--red)';
 
-  const avgPktRate = (latest2 && latest3)
-    ? ((latest2.packet_rate + latest3.packet_rate) / 2).toFixed(1)
-    : (latest2?.packet_rate ?? latest3?.packet_rate)?.toFixed(1) ?? '—';
-
-  const motionScore = latest2 || latest3
-    ? Math.max(latest2?.motion_score ?? 0, latest3?.motion_score ?? 0).toFixed(3)
-    : '—';
-
-  const presenceScore = latest2 || latest3
-    ? Math.max(latest2?.presence_score ?? 0, latest3?.presence_score ?? 0).toFixed(2)
-    : '—';
+  const avgPktRate = (n2 && n3)
+    ? (((n2.packet_rate ?? 0) + (n3.packet_rate ?? 0)) / 2).toFixed(1)
+    : ((n2?.packet_rate ?? n3?.packet_rate) != null ? (n2?.packet_rate ?? n3?.packet_rate)!.toFixed(1) : '—');
 
   return (
     <div className="kpi-grid">
@@ -84,8 +81,8 @@ export default function KpiCards() {
       <KpiCard
         icon={Radio}
         label="Node 2 RSSI"
-        value={latest2 ? `${latest2.rssi.toFixed(1)} dBm` : '—'}
-        sub={latest2 ? latest2.activity : undefined}
+        value={n2?.rssi != null ? `${n2.rssi.toFixed(1)} dBm` : '—'}
+        sub={n2?.activity}
         color="var(--cyan)"
       />
       <KpiCard

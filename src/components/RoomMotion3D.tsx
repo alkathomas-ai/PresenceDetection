@@ -4,7 +4,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { useApp } from '../context/AppContext';
+import { useRoomPresence } from '../hooks/useRoomPresence';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const ROOM_W = 8;
@@ -15,7 +15,7 @@ const TRAIL_MAX = 30;
 const LERP_SPEED = 0.04;
 
 const C_FLOOR  = '#151A20';
-const C_WALL   = '#20262D';
+const C_WALL   = '#64646433';
 const C_ACCENT = '#22D3EE';
 const C_PERSON = '#8B5CF6';
 const C_GRID   = '#303840';
@@ -163,7 +163,9 @@ function SensingField() {
 }
 
 // ─── Person ───────────────────────────────────────────────────────────────────
-function Person({ movement, presence }: { movement: number; presence: 'PRESENT' | 'EMPTY' }) {
+type PresenceState = 'PRESENT' | 'EMPTY' | 'MOVING';
+
+function Person({ movement, presence }: { movement: number; presence: PresenceState }) {
   const groupRef  = useRef<THREE.Group>(null!);
   const pulseRef  = useRef<THREE.Mesh>(null!);
   const ripple1   = useRef<THREE.Mesh>(null!);
@@ -181,13 +183,14 @@ function Person({ movement, presence }: { movement: number; presence: 'PRESENT' 
     frameRef.current++;
     const t = clock.getElapsedTime();
 
-    if (presence !== 'PRESENT') {
+    if (presence === 'EMPTY') {
       groupRef.current.visible = false;
       return;
     }
     groupRef.current.visible = true;
 
-    if (frameRef.current % 90 === 0 && movement > 0.05) {
+    // MOVING: update target every 90 frames; PRESENT (static): stay put
+    if (frameRef.current % 90 === 0 && presence === 'MOVING' && movement > 0.05) {
       seedRef.current = Math.random();
       targetRef.current = estimateTarget(movement, posRef.current, seedRef.current);
     }
@@ -307,7 +310,7 @@ function CameraRig({ resetSignal }: { resetSignal: number }) {
 }
 
 // ─── Scene ────────────────────────────────────────────────────────────────────
-function Scene({ movement, presence }: { movement: number; presence: 'PRESENT' | 'EMPTY' }) {
+function Scene({ movement, presence }: { movement: number; presence: PresenceState }) {
   return (
     <>
       <ambientLight intensity={0.35} />
@@ -323,13 +326,13 @@ function Scene({ movement, presence }: { movement: number; presence: 'PRESENT' |
 }
 
 // ─── Overlay ──────────────────────────────────────────────────────────────────
-function Overlay({ movement, presence, connection, isLive, onReset, onFullscreen }: {
-  movement: number; presence: 'PRESENT' | 'EMPTY'; connection: string;
-  isLive: boolean; onReset: () => void; onFullscreen: () => void;
+function Overlay({ movement, presence, wsStatus, onReset, onFullscreen }: {
+  movement: number; presence: PresenceState;
+  wsStatus: string; onReset: () => void; onFullscreen: () => void;
 }) {
   const motionLabel = movement > 0.6 ? 'HIGH' : movement > 0.25 ? 'MEDIUM' : 'LOW';
   const motionColor = movement > 0.6 ? '#22D3EE' : movement > 0.25 ? '#8B5CF6' : '#64748b';
-  const live = isLive && connection === 'connected';
+  const live = wsStatus === 'connected';
 
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', fontFamily: 'monospace', userSelect: 'none' }}>
@@ -340,18 +343,25 @@ function Overlay({ movement, presence, connection, isLive, onReset, onFullscreen
       }}>
         <div style={{ color: '#22D3EE', fontSize: 11, letterSpacing: 2, marginBottom: 8 }}>ROOM MOTION</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <span style={{ width: 7, height: 7, borderRadius: '50%', background: presence === 'PRESENT' ? '#22D3EE' : '#64748b', display: 'inline-block' }} />
-          <span style={{ color: presence === 'PRESENT' ? '#e2e8f0' : '#64748b', fontSize: 11 }}>
-            {presence === 'PRESENT' ? 'PERSON PRESENT' : 'ROOM EMPTY'}
+          <span style={{
+            width: 7, height: 7, borderRadius: '50%', display: 'inline-block',
+            background: presence === 'EMPTY' ? '#64748b' : presence === 'MOVING' ? '#8B5CF6' : '#22D3EE',
+          }} />
+          <span style={{
+            color: presence === 'EMPTY' ? '#64748b' : '#e2e8f0', fontSize: 11, fontWeight: 700,
+          }}>
+            {presence === 'EMPTY' ? 'ROOM EMPTY' : presence === 'MOVING' ? 'MOVING' : 'PRESENT'}
           </span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 8px', fontSize: 11 }}>
           <span style={{ color: '#64748b' }}>Motion</span>
           <span style={{ color: motionColor, fontWeight: 700 }}>{motionLabel}</span>
-          <span style={{ color: '#64748b' }}>Value</span>
+          <span style={{ color: '#64748b' }}>Score</span>
           <span style={{ color: '#e2e8f0' }}>{movement.toFixed(3)}</span>
-          <span style={{ color: '#64748b' }}>Status</span>
-          <span style={{ color: '#e2e8f0' }}>{presence === 'PRESENT' ? (movement > 0.1 ? 'MOVING' : 'STATIC') : '—'}</span>
+          <span style={{ color: '#64748b' }}>State</span>
+          <span style={{ color: presence === 'MOVING' ? '#8B5CF6' : presence === 'PRESENT' ? '#22D3EE' : '#64748b' }}>
+            {presence}
+          </span>
           <span style={{ color: '#64748b' }}>Sensor</span>
           <span style={{ color: '#e2e8f0' }}>ESP32</span>
         </div>
@@ -391,15 +401,17 @@ const btnStyle: React.CSSProperties = {
 
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function RoomMotion3D() {
-  const { detection, connection, isLive } = useApp();
+  const { data, wsStatus } = useRoomPresence();
   const [resetSignal, setResetSignal] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const movement = detection?.movement ?? 0;
-  // Always show person in demo — presence forced PRESENT when movement > 0
-  const presence = (detection?.presence ?? 'EMPTY') === 'PRESENT' || movement > 0.1
-    ? 'PRESENT' as const
-    : 'EMPTY' as const;
+  // Use the room-level state directly from the real API
+  const presence: PresenceState = data?.state ?? 'EMPTY';
+
+  // motion_score: average of node2 + node3, fallback 0
+  const movement = data
+    ? ((data.node2?.motion_score ?? 0) + (data.node3?.motion_score ?? 0)) / 2
+    : 0;
 
   const handleReset = useCallback(() => setResetSignal(s => s + 1), []);
   const handleFullscreen = useCallback(() => {
@@ -433,8 +445,7 @@ export default function RoomMotion3D() {
         <Overlay
           movement={movement}
           presence={presence}
-          connection={connection}
-          isLive={isLive}
+          wsStatus={wsStatus}
           onReset={handleReset}
           onFullscreen={handleFullscreen}
         />

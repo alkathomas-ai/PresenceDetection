@@ -101,6 +101,10 @@ a { color: inherit; text-decoration: none; }
   border-bottom: 1px solid var(--border);
   min-height: var(--topbar-h);
 }
+.sidebar__header--collapsed{
+  padding: 16px 8px;
+  width: 62px;
+}
 .sidebar__logo { display: flex; align-items: center; gap: 10px; overflow: hidden; }
 .sidebar__logo-icon {
   width: 28px; height: 28px;
@@ -115,7 +119,8 @@ a { color: inherit; text-decoration: none; }
   color: var(--text); white-space: nowrap;
 }
 .sidebar__collapse-btn {
-  width: 24px; height: 24px;
+  /* width: 24px;  */
+  height: 24px;
   border-radius: 4px;
   display: flex; align-items: center; justify-content: center;
   color: var(--text-secondary);
@@ -123,6 +128,7 @@ a { color: inherit; text-decoration: none; }
   transition: background var(--transition), color var(--transition);
 }
 .sidebar__collapse-btn:hover { background: var(--border); color: var(--text); }
+
 
 .sidebar__nav { display: flex; flex-direction: column; padding: 8px 8px 0; gap: 2px; }
 .sidebar__nav--bottom { margin-top: auto; padding-bottom: 8px; }
@@ -806,8 +812,67 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ─── Calibration Panel ──────────────────────────────────────── */
-.calib-nodes { display: flex; flex-direction: column; gap: 12px; }
+/* ── Calibration toolbar ─────────────────────────────────────────────────── */
+.calib-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
 
+.calib-select-all {
+  font-size: 11px; font-weight: 600;
+  padding: 4px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent; color: var(--text-secondary);
+  cursor: pointer; transition: all var(--transition);
+}
+.calib-select-all:hover { border-color: var(--cyan); color: var(--cyan); }
+.calib-select-all--active { border-color: var(--cyan); color: var(--cyan); background: rgba(34,211,238,.08); }
+
+/* ── Calibration cards grid ──────────────────────────────────────────────── */
+.calib-cards {
+  display: grid;
+ grid-template-columns: repeat(2, 1fr);  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.calib-card {
+  position: relative;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 28px 14px;
+  display: flex; flex-direction: column; gap: 8px;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+.calib-card:hover {
+  border-color: rgba(34,211,238,.4);
+  background: rgba(34,211,238,.03);
+}
+.calib-card--selected {
+  border-color: var(--cyan);
+  background: rgba(34,211,238,.06);
+  box-shadow: 0 0 0 1px rgba(34,211,238,.25), 0 2px 12px rgba(34,211,238,.08);
+}
+
+/* Selection checkmark badge */
+.calib-card__check {
+  position: absolute; top: 8px; right: 8px;
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 1.5px solid var(--border);
+  background: var(--card);
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+.calib-card__check--on {
+  background: var(--cyan);
+  border-color: var(--cyan);
+  color: #000;
+}
+
+/* Keep old .calib-node for any legacy usage */
+.calib-nodes { display: flex; flex-direction: column; gap: 12px; }
 .calib-node {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -846,6 +911,20 @@ a { color: inherit; text-decoration: none; }
 .calib-node__baseline-grid .value { font-size: 12px; }
 
 .calib-node__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* ── Calibration bottom controls ─────────────────────────────────────────── */
+.calib-controls {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+.calib-controls__duration { display: flex; align-items: center; gap: 8px; }
+.calib-controls__action   { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.calib-hint {
+  font-size: 11px; color: var(--text-secondary); font-style: italic;
+}
 
 .calib-node__start-btn {
   display: flex; align-items: center; gap: 6px;

@@ -29,9 +29,10 @@ export default function Dashboard() {
         {/* <DetectionComparison /> */}
       </div>
 
-      <div className="grid grid--2col">
+      {/* <div className="grid grid--2col"> */}
+      <div className="grid">
         <PresenceTimeline />
-        <RecentEvents />
+        {/* <RecentEvents /> */}
       </div>
     </div>
   );

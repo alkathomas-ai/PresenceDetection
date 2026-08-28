@@ -64,8 +64,8 @@ export default function RoomPresenceCard() {
 
           {/* Node supporting info */}
           <div className="rp-nodes">
-            <NodeRow node={data.node2} label="Node 2" />
-            <NodeRow node={data.node3} label="Node 3" />
+            {data.node2 && <NodeRow node={data.node2} label="Node 2" />}
+            {data.node3 && <NodeRow node={data.node3} label="Node 3" />}
           </div>
         </>
       )}

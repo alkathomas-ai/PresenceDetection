@@ -11,34 +11,34 @@ const EVENT_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 export default function RecentEvents() {
-  const { events } = useApp();
+  // const { events } = useApp();
 
-  return (
-    <div className="card">
-      <div className="card__header">
-        <Radio size={16} className="text-cyan" />
-        <span className="card__title">Recent Events</span>
-      </div>
+  // return (
+  //   <div className="card">
+  //     <div className="card__header">
+  //       <Radio size={16} className="text-cyan" />
+  //       <span className="card__title">Recent Events</span>
+  //     </div>
 
-      <div className="events-list">
-        {events.length === 0 ? (
-          <div className="empty-state">No events yet. Data will appear once the ESP32 begins streaming.</div>
-        ) : (
-          events.slice(0, 10).map(evt => {
-            const meta = EVENT_LABELS[evt.type] ?? { label: evt.type, color: 'var(--text-secondary)' };
-            return (
-              <div key={evt.id} className="event-row">
-                <span className="event-dot" style={{ background: meta.color }} />
-                <span className="event-time">{formatTime(evt.timestamp)}</span>
-                <span className="event-label" style={{ color: meta.color }}>{meta.label}</span>
-                {evt.confidence !== undefined && (
-                  <span className="event-conf">{evt.confidence}%</span>
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
-  );
+  //     <div className="events-list">
+  //       {events.length === 0 ? (
+  //         <div className="empty-state">No events yet. Data will appear once the ESP32 begins streaming.</div>
+  //       ) : (
+  //         events.slice(0, 10).map(evt => {
+  //           const meta = EVENT_LABELS[evt.type] ?? { label: evt.type, color: 'var(--text-secondary)' };
+  //           return (
+  //             <div key={evt.id} className="event-row">
+  //               <span className="event-dot" style={{ background: meta.color }} />
+  //               <span className="event-time">{formatTime(evt.timestamp)}</span>
+  //               <span className="event-label" style={{ color: meta.color }}>{meta.label}</span>
+  //               {evt.confidence !== undefined && (
+  //                 <span className="event-conf">{evt.confidence}%</span>
+  //               )}
+  //             </div>
+  //           );
+  //         })
+  //       )}
+  //     </div>
+  //   </div>
+  // );
 }

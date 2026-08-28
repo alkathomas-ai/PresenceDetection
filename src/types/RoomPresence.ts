@@ -20,8 +20,8 @@ export interface RoomPresenceResponse {
   state: RoomState;
   active_nodes: number;
   reason: string;
-  node2: NodePresence;
-  node3: NodePresence;
+  node2: NodePresence | null;
+  node3: NodePresence | null;
 }
 
 export interface WsEnvelope {

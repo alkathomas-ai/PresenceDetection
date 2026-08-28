@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useCalibration } from '../hooks/useCalibration';
 import type { CalibrationNodeStatus } from '../types/Calibration';
-import { RefreshCw, Loader, CheckCircle, AlertCircle, Clock } from 'lucide-react';
+import { RefreshCw, Loader, CheckCircle, AlertCircle, Clock, Check } from 'lucide-react';
 
 const DURATION_OPTIONS = [10, 20, 30, 60] as const;
 
@@ -12,53 +12,71 @@ function StatusBadge({ status }: { status: string }) {
   return <span className="badge badge--gray">{status.toUpperCase()}</span>;
 }
 
-function NodeCalibrationRow({
-  node, starting, stopping, onStart, onStop,
+function NodeCalibrationCard({
+  node,
+  selected,
+  stopping,
+  onToggle,
+  onStop,
 }: {
   node: CalibrationNodeStatus;
-  starting: number | null;
+  selected: boolean;
   stopping: number | null;
-  onStart: (node_id: number, duration: number) => void;
-  onStop: (node_id: number) => void;
+  onToggle: (id: number) => void;
+  onStop: (id: number) => void;
 }) {
-  const [duration, setDuration] = useState(20);
-  const isStarting   = starting === node.node_id;
-  const isStopping   = stopping === node.node_id;
   const isCalibrating = node.status === 'calibrating';
-  const progress = node.required_frames > 0
+  const isStopping    = stopping === node.node_id;
+  const progress      = node.required_frames > 0
     ? Math.min(100, Math.round((node.frames / node.required_frames) * 100))
     : 0;
 
   return (
-    <div className="calib-node">
+    <div
+      className={`calib-card${selected ? ' calib-card--selected' : ''}`}
+      onClick={() => onToggle(node.node_id)}
+      role="checkbox"
+      aria-checked={selected}
+      tabIndex={0}
+      onKeyDown={e => (e.key === ' ' || e.key === 'Enter') && onToggle(node.node_id)}
+    >
+      {/* Selection indicator */}
+      <div className={`calib-card__check${selected ? ' calib-card__check--on' : ''}`}>
+        {selected && <Check size={10} strokeWidth={3} />}
+      </div>
+
+      {/* Header */}
       <div className="calib-node__header">
         <span className="calib-node__name">Node {node.node_id}</span>
         <StatusBadge status={node.status} />
         {node.calibrated
           ? <CheckCircle size={14} style={{ color: 'var(--green)', flexShrink: 0 }} />
-          : <AlertCircle size={14} style={{ color: 'var(--yellow)', flexShrink: 0 }} />
-        }
+          : <AlertCircle size={14} style={{ color: 'var(--yellow)', flexShrink: 0 }} />}
       </div>
 
-      {/* Progress bar — visible while calibrating */}
+      {/* Progress bar */}
       {isCalibrating && (
         <div className="calib-node__progress-wrap">
           <div className="calib-node__progress-bar" style={{ width: `${progress}%` }} />
         </div>
       )}
 
+      {/* Stats */}
       <div className="calib-node__stats">
         <span className="label">Frames <strong className="value">{node.frames} / {node.required_frames}</strong></span>
         <span className="label">Duration <strong className="value">{node.duration_seconds}s</strong></span>
         {node.remaining_seconds != null && (
           <span className="label" style={{ color: 'var(--yellow)', display: 'flex', alignItems: 'center', gap: 4 }}>
-            <Clock size={11} /> <strong className="value">{node.remaining_seconds}s left</strong>
+            <Clock size={11} />
+            <strong className="value">{node.remaining_seconds}s left</strong>
           </span>
         )}
-        {node.error && <span className="label" style={{ color: 'var(--red)' }}>{node.error}</span>}
+        {node.error && (
+          <span className="label" style={{ color: 'var(--red)' }}>{node.error}</span>
+        )}
       </div>
 
-      {/* Baseline — shown when complete */}
+      {/* Baseline */}
       {node.baseline && (
         <div className="calib-node__baseline">
           <span className="label" style={{ marginBottom: 4, display: 'block' }}>Baseline</span>
@@ -71,54 +89,62 @@ function NodeCalibrationRow({
         </div>
       )}
 
-      {/* Start / Stop controls */}
-      <div className="calib-node__actions">
-        <div style={{ display: 'flex', gap: 4 }}>
-          {DURATION_OPTIONS.map(d => (
-            <button
-              key={d}
-              className={`window-btn ${duration === d ? 'window-btn--active' : ''}`}
-              onClick={() => setDuration(d)}
-              disabled={isCalibrating || isStarting || isStopping}
-            >{d}s</button>
-          ))}
-        </div>
-        <button
-          className="calib-node__start-btn"
-          onClick={() => onStart(node.node_id, duration)}
-          disabled={isCalibrating || isStarting || isStopping}
-        >
-          {isStarting
-            ? <><Loader size={13} className="spin" /> Starting…</>
-            : isCalibrating
-              ? <><Loader size={13} className="spin" /> Calibrating…</>
-              : 'Start'
-          }
-        </button>
-        {isCalibrating && (
+      {/* Stop button — stopPropagation so click doesn't toggle selection */}
+      {isCalibrating && (
+        <div className="calib-node__actions" onClick={e => e.stopPropagation()}>
           <button
             className="calib-node__stop-btn"
             onClick={() => onStop(node.node_id)}
             disabled={isStopping}
           >
-            {isStopping ? <><Loader size={13} className="spin" /> Stopping…</> : 'Stop'}
+            {isStopping ? <><Loader size={13} className="spin" />Stopping…</> : 'Stop'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export default function CalibrationPanel() {
-  const { status, loading, error, starting, stopping, triggerStart, triggerStop, refresh } = useCalibration();
+  const { status, loading, error, starting, stopping, triggerStartAll, triggerStop, refresh } = useCalibration();
+
+  const [selectedNodes, setSelectedNodes] = useState<number[]>([]);
+  const [duration, setDuration]           = useState<number>(20);
+  const [startingAll, setStartingAll]     = useState(false);
+
+  const allNodeIds = status?.nodes.map(n => n.node_id) ?? [];
+  const allSelected = allNodeIds.length > 0 && allNodeIds.every(id => selectedNodes.includes(id));
+
+  const toggleNode = (id: number) =>
+    setSelectedNodes(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const toggleAll = () =>
+    setSelectedNodes(allSelected ? [] : allNodeIds);
+
+  const handleStart = async () => {
+    if (selectedNodes.length === 0 || !status) return;
+    setStartingAll(true);
+    try {
+      await triggerStartAll(selectedNodes, duration);
+    } finally {
+      setStartingAll(false);
+    }
+  };
+
+  const hasCalibratingNode = status?.nodes.some(n => n.status === 'calibrating') ?? false;
+  const startDisabled =
+    loading || startingAll || starting !== null ||
+    !status || selectedNodes.length === 0 || hasCalibratingNode;
 
   return (
     <section className="card">
+      {/* Header */}
       <div className="card__header">
         <span className="card__title">Presence Calibration</span>
         {status && (
           <span className="label" style={{ marginLeft: 4 }}>
-            Auto-calibrate: <strong style={{ color: status.auto_calibrate ? 'var(--green)' : 'var(--text-secondary)' }}>
+            Auto-calibrate:{' '}
+            <strong style={{ color: status.auto_calibrate ? 'var(--green)' : 'var(--text-secondary)' }}>
               {status.auto_calibrate ? 'ON' : 'OFF'}
             </strong>
           </span>
@@ -133,25 +159,72 @@ export default function CalibrationPanel() {
       )}
 
       {loading && !status && (
-        <div className="csi-history__loading"><Loader size={14} className="spin" /> Loading calibration status…</div>
+        <div className="csi-history__loading">
+          <Loader size={14} className="spin" />Loading calibration status…
+        </div>
       )}
 
       {status && (
         <>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>
-            Updated: {new Date(status.timestamp).toLocaleTimeString()}
+          {/* Timestamp + Select All row */}
+          <div className="calib-toolbar">
+            <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+              Updated: {new Date(status.timestamp).toLocaleTimeString()}
+            </span>
+            <button
+              className={`calib-select-all${allSelected ? ' calib-select-all--active' : ''}`}
+              onClick={toggleAll}
+            >
+              {allSelected ? 'Deselect All' : 'Select All'}
+            </button>
           </div>
-          <div className="calib-nodes">
+
+          {/* Node cards grid */}
+          <div className="calib-cards">
             {status.nodes.map(node => (
-              <NodeCalibrationRow
+              <NodeCalibrationCard
                 key={node.node_id}
                 node={node}
-                starting={starting}
+                selected={selectedNodes.includes(node.node_id)}
                 stopping={stopping}
-                onStart={triggerStart}
+                onToggle={toggleNode}
                 onStop={triggerStop}
               />
             ))}
+          </div>
+
+          {/* Controls */}
+          <div className="calib-controls">
+            <div className="calib-controls__duration">
+              <span className="label">Duration</span>
+              <div style={{ display: 'flex', gap: 4 }}>
+                {DURATION_OPTIONS.map(d => (
+                  <button
+                    key={d}
+                    className={`window-btn${duration === d ? ' window-btn--active' : ''}`}
+                    onClick={() => setDuration(d)}
+                    disabled={hasCalibratingNode}
+                  >
+                    {d}s
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="calib-controls__action">
+              {selectedNodes.length === 0 && (
+                <span className="calib-hint">Select one or more nodes to start calibration</span>
+              )}
+              <button
+                className="calib-node__start-btn"
+                onClick={handleStart}
+                disabled={startDisabled}
+              >
+                {startingAll
+                  ? <><Loader size={13} className="spin" />Starting…</>
+                  : `Start Calibration${selectedNodes.length > 1 ? ` (${selectedNodes.length} nodes)` : ''}`}
+              </button>
+            </div>
           </div>
         </>
       )}

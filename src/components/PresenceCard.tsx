@@ -17,7 +17,7 @@ export default function PresenceCard() {
         </span>
       </div>
 
-      {detection?.ai_confidence !== undefined ? (
+      {/* {detection?.ai_confidence !== undefined ? (
         <div className="presence-hero__confidence">
           AI confidence <strong>{detection.ai_confidence}%</strong>
         </div>
@@ -31,7 +31,7 @@ export default function PresenceCard() {
 
       <div className="presence-hero__device text-muted">
         {detection?.device ?? '—'}
-      </div>
+      </div> */}
     </div>
   );
 }

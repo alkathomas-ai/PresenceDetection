@@ -14,7 +14,7 @@ export default function LiveMonitor() {
       
       <ConnectionStatus />
 
-      <div className="grid grid--3col">
+      {/* <div className="grid grid--3col">
         <div className="card">
           <div className="card__header"><span className="card__title">Data Stream</span></div>
           <div className="live-stream-info">
@@ -41,14 +41,14 @@ export default function LiveMonitor() {
             {detection?.ai_confidence !== undefined ? `${detection.ai_confidence}%` : '—'}
           </div>
         </div>
-      </div>
+      </div> */}
 
       <SignalChart />
 
-      <div className="grid grid--2col">
-        <MovementMeter />
+      {/* <div className="grid grid--2col"> */}
+        {/* <MovementMeter /> */}
         {/* <AIActivityTimeline /> */}
-      </div>
+      {/* </div> */}
 
       
     </div>
