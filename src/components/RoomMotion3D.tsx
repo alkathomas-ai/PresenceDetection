@@ -5,6 +5,7 @@ import { OrbitControls, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { useRoomPresence } from '../hooks/useRoomPresence';
+import { useTheme } from '../context/ThemeContext';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 const ROOM_W = 8;
@@ -14,19 +15,27 @@ const ESP_POS = new THREE.Vector3(2.8, 0, 2.2);
 const TRAIL_MAX = 30;
 const LERP_SPEED = 0.04;
 
-const C_FLOOR  = '#151A20';
-const C_WALL   = '#64646433';
+// Theme-invariant accent colors
 const C_ACCENT = '#22D3EE';
 const C_PERSON = '#8B5CF6';
-const C_GRID   = '#303840';
+
+// Theme-dependent colors resolved at runtime (passed as props)
+type ThemeColors = { floor: string; wall: string; grid: string; bg: string; overlay: string; overlayBorder: string; textPrimary: string; textSecondary: string; };
+
+function getDarkColors(): ThemeColors {
+  return { floor: '#151A20', wall: '#636363', grid: '#303840', bg: '#0d1117', overlay: 'rgba(15,20,26,0.82)', overlayBorder: '#22D3EE33', textPrimary: '#e2e8f0', textSecondary: '#64748b' };
+}
+function getLightColors(): ThemeColors {
+  return { floor: '#dde3ea', wall: '#94a3b844', grid: '#b0bec8', bg: '#e8edf2', overlay: 'rgba(255,255,255,0.88)', overlayBorder: '#22D3EE55', textPrimary: '#1a1f2e', textSecondary: '#5a6478' };
+}
 
 // ─── Error Boundary ───────────────────────────────────────────────────────────
-class CanvasErrorBoundary extends Component<{ children: ReactNode }, { error: boolean }> {
+class CanvasErrorBoundary extends Component<{ children: ReactNode; bg: string }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() { return { error: true }; }
   render() {
     if (this.state.error) return (
-      <div style={{ width: '100%', height: 480, background: '#0d1117', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontFamily: 'monospace', fontSize: 13 }}>
+      <div style={{ width: '100%', height: 480, background: this.props.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontFamily: 'monospace', fontSize: 13 }}>
         3D view unavailable
       </div>
     );
@@ -45,9 +54,9 @@ function estimateTarget(movement: number, prev: THREE.Vector3, seed: number): TH
 }
 
 // ─── Room ─────────────────────────────────────────────────────────────────────
-function Room() {
-  const wallMat  = useMemo(() => new THREE.MeshStandardMaterial({ color: C_WALL, roughness: 0.9, metalness: 0.1 }), []);
-  const floorMat = useMemo(() => new THREE.MeshStandardMaterial({ color: C_FLOOR, roughness: 1 }), []);
+function Room({ tc }: { tc: ThemeColors }) {
+  const wallMat  = useMemo(() => new THREE.MeshStandardMaterial({ color: tc.wall, roughness: 0.9, metalness: 0.1 }), [tc.wall]);
+  const floorMat = useMemo(() => new THREE.MeshStandardMaterial({ color: tc.floor, roughness: 1 }), [tc.floor]);
   const hw = ROOM_W / 2, hd = ROOM_D / 2;
 
   return (
@@ -55,7 +64,7 @@ function Room() {
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={floorMat}>
         <planeGeometry args={[ROOM_W, ROOM_D]} />
       </mesh>
-      <gridHelper args={[ROOM_W, 16, C_GRID, C_GRID]} position={[0, 0.001, 0]} />
+      <gridHelper args={[ROOM_W, 16, tc.grid, tc.grid]} position={[0, 0.001, 0]} />
       <mesh position={[0, ROOM_H / 2, -hd]} receiveShadow material={wallMat}>
         <boxGeometry args={[ROOM_W, ROOM_H, 0.08]} />
       </mesh>
@@ -310,14 +319,15 @@ function CameraRig({ resetSignal }: { resetSignal: number }) {
 }
 
 // ─── Scene ────────────────────────────────────────────────────────────────────
-function Scene({ movement, presence }: { movement: number; presence: PresenceState }) {
+function Scene({ movement, presence, tc }: { movement: number; presence: PresenceState; tc: ThemeColors }) {
+  const isLight = tc.bg !== '#0d1117';
   return (
     <>
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[6, 10, 6]} intensity={0.9} castShadow
+      <ambientLight intensity={isLight ? 0.9 : 0.35} />
+      <directionalLight position={[6, 10, 6]} intensity={isLight ? 1.4 : 0.9} castShadow
         shadow-mapSize={[1024, 1024]} shadow-camera-far={30} />
       <pointLight position={[ESP_POS.x, 1.5, ESP_POS.z]} color={C_ACCENT} intensity={0.6} distance={5} />
-      <Room />
+      <Room tc={tc} />
       <SensingField />
       <ESP32Sensor />
       <Person movement={movement} presence={presence} />
@@ -326,60 +336,65 @@ function Scene({ movement, presence }: { movement: number; presence: PresenceSta
 }
 
 // ─── Overlay ──────────────────────────────────────────────────────────────────
-function Overlay({ movement, presence, wsStatus, onReset, onFullscreen }: {
+function Overlay({ movement, presence, wsStatus, onReset, onFullscreen, tc }: {
   movement: number; presence: PresenceState;
-  wsStatus: string; onReset: () => void; onFullscreen: () => void;
+  wsStatus: string; onReset: () => void; onFullscreen: () => void; tc: ThemeColors;
 }) {
   const motionLabel = movement > 0.6 ? 'HIGH' : movement > 0.25 ? 'MEDIUM' : 'LOW';
-  const motionColor = movement > 0.6 ? '#22D3EE' : movement > 0.25 ? '#8B5CF6' : '#64748b';
+  const motionColor = movement > 0.6 ? '#22D3EE' : movement > 0.25 ? '#8B5CF6' : tc.textSecondary;
   const live = wsStatus === 'connected';
+
+  const btnStyle: React.CSSProperties = {
+    background: tc.overlay, border: `1px solid ${tc.overlayBorder}`,
+    color: C_ACCENT, borderRadius: 6, padding: '5px 10px',
+    fontSize: 11, cursor: 'pointer', fontFamily: 'monospace',
+    backdropFilter: 'blur(6px)', letterSpacing: 1,
+  };
 
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', fontFamily: 'monospace', userSelect: 'none' }}>
       <div style={{
         position: 'absolute', top: 12, left: 12,
-        background: 'rgba(15,20,26,0.82)', border: '1px solid #22D3EE33',
+        background: tc.overlay, border: `1px solid ${tc.overlayBorder}`,
         borderRadius: 8, padding: '10px 14px', minWidth: 170, backdropFilter: 'blur(6px)',
       }}>
-        <div style={{ color: '#22D3EE', fontSize: 11, letterSpacing: 2, marginBottom: 8 }}>ROOM MOTION</div>
+        <div style={{ color: C_ACCENT, fontSize: 11, letterSpacing: 2, marginBottom: 8 }}>ROOM MOTION</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
           <span style={{
             width: 7, height: 7, borderRadius: '50%', display: 'inline-block',
-            background: presence === 'EMPTY' ? '#64748b' : presence === 'MOVING' ? '#8B5CF6' : '#22D3EE',
+            background: presence === 'EMPTY' ? tc.textSecondary : presence === 'MOVING' ? C_PERSON : C_ACCENT,
           }} />
-          <span style={{
-            color: presence === 'EMPTY' ? '#64748b' : '#e2e8f0', fontSize: 11, fontWeight: 700,
-          }}>
+          <span style={{ color: presence === 'EMPTY' ? tc.textSecondary : tc.textPrimary, fontSize: 11, fontWeight: 700 }}>
             {presence === 'EMPTY' ? 'ROOM EMPTY' : presence === 'MOVING' ? 'MOVING' : 'PRESENT'}
           </span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '3px 8px', fontSize: 11 }}>
-          <span style={{ color: '#64748b' }}>Motion</span>
+          <span style={{ color: tc.textSecondary }}>Motion</span>
           <span style={{ color: motionColor, fontWeight: 700 }}>{motionLabel}</span>
-          <span style={{ color: '#64748b' }}>Score</span>
-          <span style={{ color: '#e2e8f0' }}>{movement.toFixed(3)}</span>
-          <span style={{ color: '#64748b' }}>State</span>
-          <span style={{ color: presence === 'MOVING' ? '#8B5CF6' : presence === 'PRESENT' ? '#22D3EE' : '#64748b' }}>
+          <span style={{ color: tc.textSecondary }}>Score</span>
+          <span style={{ color: tc.textPrimary }}>{movement.toFixed(3)}</span>
+          <span style={{ color: tc.textSecondary }}>State</span>
+          <span style={{ color: presence === 'MOVING' ? C_PERSON : presence === 'PRESENT' ? C_ACCENT : tc.textSecondary }}>
             {presence}
           </span>
-          <span style={{ color: '#64748b' }}>Sensor</span>
-          <span style={{ color: '#e2e8f0' }}>ESP32</span>
+          <span style={{ color: tc.textSecondary }}>Sensor</span>
+          <span style={{ color: tc.textPrimary }}>ESP32</span>
         </div>
-        <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #22D3EE22', display: 'flex', alignItems: 'center', gap: 5 }}>
+        <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${tc.overlayBorder}`, display: 'flex', alignItems: 'center', gap: 5 }}>
           <span style={{
             width: 7, height: 7, borderRadius: '50%', display: 'inline-block',
-            background: live ? '#22D3EE' : '#ef4444',
-            boxShadow: live ? '0 0 6px #22D3EE' : 'none',
+            background: live ? C_ACCENT : '#ef4444',
+            boxShadow: live ? `0 0 6px ${C_ACCENT}` : 'none',
             animation: live ? 'rm3d-blink 1.4s ease-in-out infinite' : 'none',
           }} />
-          <span style={{ color: live ? '#22D3EE' : '#ef4444', fontSize: 11 }}>{live ? 'LIVE' : 'OFFLINE'}</span>
+          <span style={{ color: live ? C_ACCENT : '#ef4444', fontSize: 11 }}>{live ? 'LIVE' : 'OFFLINE'}</span>
         </div>
       </div>
 
       <div style={{
         position: 'absolute', bottom: 12, left: 12,
-        background: 'rgba(15,20,26,0.7)', border: '1px solid #8B5CF633',
-        borderRadius: 6, padding: '4px 10px', fontSize: 10, color: '#8B5CF6', letterSpacing: 1,
+        background: tc.overlay, border: `1px solid ${C_PERSON}33`,
+        borderRadius: 6, padding: '4px 10px', fontSize: 10, color: C_PERSON, letterSpacing: 1,
       }}>
         ⚠ ESTIMATED MOTION — CSI inference only
       </div>
@@ -392,23 +407,16 @@ function Overlay({ movement, presence, wsStatus, onReset, onFullscreen }: {
   );
 }
 
-const btnStyle: React.CSSProperties = {
-  background: 'rgba(15,20,26,0.82)', border: '1px solid #22D3EE44',
-  color: '#22D3EE', borderRadius: 6, padding: '5px 10px',
-  fontSize: 11, cursor: 'pointer', fontFamily: 'monospace',
-  backdropFilter: 'blur(6px)', letterSpacing: 1,
-};
-
 // ─── Main export ──────────────────────────────────────────────────────────────
 export default function RoomMotion3D() {
   const { data, wsStatus } = useRoomPresence();
+  const { theme } = useTheme();
   const [resetSignal, setResetSignal] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Use the room-level state directly from the real API
-  const presence: PresenceState = data?.state ?? 'EMPTY';
+  const tc = theme === 'light' ? getLightColors() : getDarkColors();
 
-  // motion_score: average of node2 + node3, fallback 0
+  const presence: PresenceState = data?.state ?? 'EMPTY';
   const movement = data
     ? ((data.node2?.motion_score ?? 0) + (data.node3?.motion_score ?? 0)) / 2
     : 0;
@@ -427,18 +435,19 @@ export default function RoomMotion3D() {
         <span className="card__title">3D Room Motion Tracking</span>
       </div>
 
-      <div ref={containerRef} style={{ position: 'relative', width: '100%', height: 480, background: '#0d1117' }}>
+      <div ref={containerRef} style={{ position: 'relative', width: '100%', height: 480, background: tc.bg }}>
         <style>{`@keyframes rm3d-blink { 0%,100%{opacity:1} 50%{opacity:0.3} }`}</style>
 
-        <CanvasErrorBoundary>
+        <CanvasErrorBoundary bg={tc.bg}>
           <Canvas
             shadows
             camera={{ position: ISO_POS.toArray(), fov: 45, near: 0.1, far: 100 }}
             gl={{ antialias: true, alpha: false }}
             style={{ width: '100%', height: '100%' }}
           >
+            <color attach="background" args={[tc.bg]} />
             <CameraRig resetSignal={resetSignal} />
-            <Scene movement={movement} presence={presence} />
+            <Scene movement={movement} presence={presence} tc={tc} />
           </Canvas>
         </CanvasErrorBoundary>
 
@@ -448,6 +457,7 @@ export default function RoomMotion3D() {
           wsStatus={wsStatus}
           onReset={handleReset}
           onFullscreen={handleFullscreen}
+          tc={tc}
         />
       </div>
     </div>

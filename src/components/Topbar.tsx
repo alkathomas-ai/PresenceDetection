@@ -1,5 +1,6 @@
-import { Bell, Settings, Wifi, WifiOff, Loader } from 'lucide-react';
+import { Bell, Settings, Sun, Moon } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useTheme } from '../context/ThemeContext';
 import { useLocation } from 'react-router-dom';
 
 const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
@@ -14,6 +15,7 @@ const PAGE_TITLES: Record<string, { title: string; subtitle: string }> = {
 
 export default function Topbar() {
   const { connection, device, isLive, lastPacketMs } = useApp();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const page = PAGE_TITLES[location.pathname] ?? PAGE_TITLES['/'];
 
@@ -25,31 +27,21 @@ export default function Topbar() {
       </div>
 
       <div className="topbar__right">
-        {/* <div className={`live-badge ${isLive && connection === 'connected' ? 'live-badge--active' : ''}`}>
-          <span className="live-badge__dot" />
-          <span>LIVE</span>
-        </div> */}
-
-        {/* <div className="topbar__device-info">
-          {connection === 'connected' ? (
-            <Wifi size={14} className="text-green" />
-          ) : connection === 'reconnecting' ? (
-            <Loader size={14} className="text-yellow spin" />
-          ) : (
-            <WifiOff size={14} className="text-red" />
-          )}
-          <span className="topbar__device-name">{device?.name ?? 'No device'}</span>
-          {lastPacketMs !== null && connection === 'connected' && (
-            <span className="topbar__packet-age">{lastPacketMs}ms</span>
-          )}
-        </div> */}
+        <button
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+        >
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
 
         <button className="topbar__icon-btn" aria-label="Notifications">
           <Bell size={18} />
         </button>
-        <button className="topbar__icon-btn" aria-label="Settings">
+        {/* <button className="topbar__icon-btn" aria-label="Settings">
           <Settings size={18} />
-        </button>
+        </button> */}
       </div>
     </header>
   );

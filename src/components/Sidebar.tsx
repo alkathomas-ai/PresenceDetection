@@ -31,7 +31,7 @@ export default function Sidebar() {
           <div className="sidebar__logo-icon">
             <Wifi size={16} />
           </div>
-          {!collapsed && <span className="sidebar__logo-text">CSI SENSE</span>}
+          {!collapsed && <span className="sidebar__logo-text">Elderly Monitor</span>}
         </div>
         <button
           className="sidebar__collapse-btn"
